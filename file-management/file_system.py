@@ -11,8 +11,7 @@ class FileSystemItem(ABC):
         self.name = new_name
 
     @abstractmethod
-    def get_size(self):
-        pass
+    def get_size(self) -> int: ...
 
 
 # File class
@@ -21,7 +20,7 @@ class File(FileSystemItem):
         super().__init__(name)
         self.content = content
 
-    def get_size(self):
+    def get_size(self) -> int:
         return len(self.content)
 
 
@@ -39,7 +38,7 @@ class Directory(FileSystemItem):
         self.children.remove(item)
         item.parent = None
 
-    def get_size(self):
+    def get_size(self) -> int:
         return sum(child.get_size() for child in self.children)
 
     def list_items(self):

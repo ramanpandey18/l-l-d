@@ -1,5 +1,6 @@
-from threading import Lock
 import time
+from threading import Lock
+
 
 class ClientConfig:
     def __init__(self, capacity: float, refill_rate: float):
@@ -9,6 +10,7 @@ class ClientConfig:
             raise ValueError("refill_rate must be greater than 0.")
         self.capacity = capacity
         self.refill_rate = refill_rate
+
 
 class TokenBucket:
     def __init__(self, config: ClientConfig, now: float):
@@ -25,7 +27,7 @@ class TokenBucket:
             if elapsed > 0:
                 self.tokens = min(
                     self.config.capacity,
-                    self.tokens + elapsed * self.config.refill_rate
+                    self.tokens + elapsed * self.config.refill_rate,
                 )
                 self.last_updated = now
 
@@ -36,6 +38,7 @@ class TokenBucket:
             deficit = tokens_requested - self.tokens
             retry_after = deficit / self.config.refill_rate
             return False, retry_after
+
 
 class TokenBucketManager:
     def __init__(self, default_config: ClientConfig):
@@ -48,7 +51,9 @@ class TokenBucketManager:
         with self.global_lock:
             self.client_configs[client_id] = config
 
-    def allow_request(self, client_id: str, tokens_requested: float = 1.0) -> tuple[bool, float]:
+    def allow_request(
+        self, client_id: str, tokens_requested: float = 1.0
+    ) -> tuple[bool, float]:
         now = time.monotonic()
         bucket = self._get_or_create_bucket(client_id, now)
         return bucket.consume(tokens_requested, now)
