@@ -2,10 +2,10 @@ import threading
 from datetime import date, timedelta
 
 import pytest
-from library import Book, BookCopy, Member, Library
-
+from library import Book, Library, Member
 
 # ---------- add_book ----------
+
 
 def test_add_book_success():
     lib = Library()
@@ -42,6 +42,7 @@ def test_add_book_empty_isbn_raises():
 
 
 # ---------- add_copy ----------
+
 
 def test_add_copy_success():
     lib = Library()
@@ -87,6 +88,7 @@ def test_add_copy_empty_isbn_raises():
 
 # ---------- register_member ----------
 
+
 def test_register_member_success():
     lib = Library()
     member = Member("Alice")
@@ -108,6 +110,7 @@ def test_register_member_empty_name_raises():
 
 
 # ---------- borrow_book ----------
+
 
 def test_borrow_book_success():
     lib = Library()
@@ -163,8 +166,8 @@ def test_borrow_second_copy_when_first_already_borrowed():
     lib.register_member(alice)
     lib.register_member(bob)
 
-    lib.borrow_book("111", alice.id)   # takes the first available copy
-    lib.borrow_book("111", bob.id)     # should get the second copy, not fail
+    lib.borrow_book("111", alice.id)  # takes the first available copy
+    lib.borrow_book("111", bob.id)  # should get the second copy, not fail
 
     assert all(c.status == "borrowed" for c in lib.copies)
 
@@ -230,6 +233,7 @@ def test_borrow_book_at_limit_raises():
 
 
 # ---------- return_book ----------
+
 
 def test_return_book_success_no_fine_when_on_time():
     lib = Library()
@@ -325,6 +329,7 @@ def test_return_book_invalid_member_raises():
 
 # ---------- search_book ----------
 
+
 def test_search_book_by_title_returns_book_and_count():
     lib = Library()
     book = Book("1984", "George Orwell", "111")
@@ -400,6 +405,7 @@ def test_search_book_empty_query_raises():
 
 # ---------- concurrency ----------
 
+
 def test_concurrent_borrow_only_one_winner_for_single_copy():
     """Two threads race to borrow the SAME single copy. Exactly one must win."""
     lib = Library()
@@ -433,6 +439,14 @@ def test_concurrent_borrow_only_one_winner_for_single_copy():
 
 def test_concurrent_borrow_consistent_across_many_runs():
     """Repeat the race multiple times to rule out a single lucky pass."""
+
+    def attempt(name, member_id, target_lib, results):
+        try:
+            target_lib.borrow_book("111", member_id)
+            results[name] = "SUCCESS"
+        except ValueError:
+            results[name] = "FAILED"
+
     for _ in range(20):
         lib = Library()
         lib.add_book(Book("1984", "George Orwell", "111"))
@@ -444,15 +458,8 @@ def test_concurrent_borrow_consistent_across_many_runs():
 
         results = {}
 
-        def attempt(name, member_id, target_lib=lib):
-            try:
-                target_lib.borrow_book("111", member_id)
-                results[name] = "SUCCESS"
-            except ValueError:
-                results[name] = "FAILED"
-
-        t1 = threading.Thread(target=attempt, args=("Alice", alice.id))
-        t2 = threading.Thread(target=attempt, args=("Bob", bob.id))
+        t1 = threading.Thread(target=attempt, args=("Alice", alice.id, lib, results))
+        t2 = threading.Thread(target=attempt, args=("Bob", bob.id, lib, results))
         t1.start()
         t2.start()
         t1.join()

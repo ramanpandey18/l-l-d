@@ -6,17 +6,14 @@ which is exactly when races like this actually bite.
 """
 import threading
 import time
-from datetime import date, timedelta
-from typing import List, Optional
-import uuid
 
 
 class BookCopy:
     def __init__(self, isbn: str):
-        self.copy_id: Optional[str] = None
+        self.copy_id: str | None = None
         self.isbn = isbn
         self.status = "available"
-        self.borrowed_by: Optional[str] = None
+        self.borrowed_by: str | None = None
 
 
 class UnsafeLibrary:
@@ -25,7 +22,7 @@ class UnsafeLibrary:
     race condition reliably visible."""
 
     def __init__(self):
-        self.copies: List[BookCopy] = []
+        self.copies: list[BookCopy] = []
 
     def borrow_book_unsafe(self, isbn: str, member_id: str):
         found_copy = None

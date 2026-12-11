@@ -1,7 +1,7 @@
-from typing import List, Optional
-from datetime import date, timedelta
-import uuid
 import threading
+import uuid
+from datetime import date, timedelta
+
 
 class Book:
     def __init__(self, title: str, author: str, isbn: str):
@@ -9,20 +9,23 @@ class Book:
         self.author = author
         self.isbn = isbn
 
+
 class BookCopy:
     def __init__(self, isbn: str):
-        self.copy_id: Optional[str] = None
+        self.copy_id: str | None = None
         self.isbn = isbn
         self.status = "available"
-        self.borrowed_by: Optional[str] = None
-        self.due_date: Optional[date] = None
+        self.borrowed_by: str | None
+        self.due_date: date | None
+
 
 class Member:
     def __init__(self, name: str):
-        self.id: Optional[str] = None
+        self.id: str = str(uuid.uuid4())
         self.name = name
         self.borrowed_books = []
         self.fines_owed: float = 0.0
+
 
 class Library:
     MAX_BOOKS_PER_MEMBER = 3
@@ -30,9 +33,9 @@ class Library:
     FINE_PER_DAY = 1
 
     def __init__(self):
-        self.catalog: List[Book] = []
-        self.copies: List[BookCopy] = []
-        self.members: List[Member] = []
+        self.catalog: list[Book] = []
+        self.copies: list[BookCopy] = []
+        self.members: list[Member] = []
         self.lock = threading.Lock()
 
     def add_book(self, book: Book):
@@ -63,8 +66,6 @@ class Library:
     def register_member(self, member: Member):
         if member.name == "":
             raise ValueError("member name cannot be empty.")
-
-        member.id = str(uuid.uuid4())
         self.members.append(member)
 
     def borrow_book(self, isbn: str, member_id: str):
@@ -94,7 +95,7 @@ class Library:
 
             found_copy.status = "borrowed"
             found_copy.borrowed_by = found_member.id
-            found_copy.due_date = date.today() + timedelta(days = self.LOAN_PERIOD_DAYS)
+            found_copy.due_date = date.today() + timedelta(days=self.LOAN_PERIOD_DAYS)
             found_member.borrowed_books.append(found_copy)
 
     def return_book(self, isbn: str, member_id: str) -> float:
@@ -145,7 +146,10 @@ class Library:
 
         results = []
         for book in self.catalog:
-            if query.casefold() in book.title.casefold() or query.casefold() in book.author.casefold():
+            if (
+                query.casefold() in book.title.casefold()
+                or query.casefold() in book.author.casefold()
+            ):
                 available_count = 0
                 for copy in self.copies:
                     if book.isbn == copy.isbn and copy.status == "available":
