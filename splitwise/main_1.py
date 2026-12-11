@@ -1,7 +1,7 @@
-
+# import math
+# import threading
 import uuid
-import math
-import threading
+
 
 class User:
     def __init__(self, name):
@@ -46,8 +46,8 @@ class Expense:
             if user_id != paidBy:
                 self.users[user_id]["balance"] -= balance_update
             else:
-                self.users[user_id]["balance"] += (
-                    balance_update * (len(participants) - 1)
+                self.users[user_id]["balance"] += balance_update * (
+                    len(participants) - 1
                 )
 
         if paidBy in self.transactions:
@@ -75,13 +75,9 @@ if __name__ == "__main__":
 
     print(expense.showTransactions(1))
 
-    expense.addExpense(1, 100, [1, 2, 3, 4])
+    expense.addExpense(1, 400, [1, 2, 3, 4])
 
     print(expense.showTransactions(1))
     print(expense.showTransactions(2))
     print(expense.showTransactions(3))
     print(expense.showBalances())
-
-
-
-  
