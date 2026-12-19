@@ -1,38 +1,36 @@
-# import math
-# import threading
 import uuid
 
 
 class User:
     def __init__(self, name):
+        self.id = str(uuid.uuid4())
         self.name = name
-        self.id = uuid.uuid4()
+        self.balance = 0
 
 
 class Expense:
     def __init__(self):
-        self.transactions = {1: [], 2: [], 3: [], 4: []}
+        self.users = {}
+        self.transactions = {}
 
-        # Changed from list to dictionary
-        self.users = {
-            1: {"id": 1, "name": "A", "balance": 0},
-            2: {"id": 2, "name": "B", "balance": 0},
-            3: {"id": 3, "name": "C", "balance": 0},
-            4: {"id": 4, "name": "D", "balance": 0},
-        }
+    def create_user(self, name):
+        user = User(name)
+
+        self.users[user.id] = user
+        self.transactions[user.id] = []
+
+        return user
 
     def addExpense(self, paidBy, amount, participants):
-        valid_paid_by = False
-        valid_participants = set()
 
-        for user_id, user in self.users.items():
-            if user_id == paidBy:
-                valid_paid_by = True
-            if user_id in participants:
-                valid_participants.add(user_id)
-
-        if not valid_paid_by:
+        # Validate payer
+        if paidBy not in self.users:
             return False
+
+        # Validate participants
+        valid_participants = {
+            user_id for user_id in participants if user_id in self.users
+        }
 
         if len(participants) != len(valid_participants):
             return False
@@ -43,41 +41,35 @@ class Expense:
             balance_update = amount / len(participants)
 
         for user_id in participants:
-            if user_id != paidBy:
-                self.users[user_id]["balance"] -= balance_update
-            else:
-                self.users[user_id]["balance"] += balance_update * (
-                    len(participants) - 1
-                )
+            user = self.users[user_id]
 
-        if paidBy in self.transactions:
-            transaction_id = uuid.uuid4()
-            self.transactions[paidBy].append(transaction_id)
-        else:
-            transaction_id = uuid.uuid4()
-            self.transactions[paidBy] = [transaction_id]
+            if user_id != paidBy:
+                user.balance -= balance_update
+            else:
+                user.balance += balance_update * (len(participants) - 1)
+
+        # Store transaction against payer
+        transaction_id = str(uuid.uuid4())
+        self.transactions[paidBy].append(transaction_id)
 
         return True
 
     def showBalances(self):
-        res = {}
-        for user_id, user in self.users.items():
-            res[user_id] = user["balance"]
-        return res
+        return {user_id: user.balance for user_id, user in self.users.items()}
 
     def showTransactions(self, userId):
-        transactions = self.transactions.get(userId, [])
-        return transactions
+        return self.transactions.get(userId, [])
 
 
 if __name__ == "__main__":
     expense = Expense()
 
-    print(expense.showTransactions(1))
+    user1 = expense.create_user("A")
+    user2 = expense.create_user("B")
+    user3 = expense.create_user("C")
+    user4 = expense.create_user("D")
 
-    expense.addExpense(1, 400, [1, 2, 3, 4])
+    expense.addExpense(user1.id, 400, [user1.id, user2.id, user3.id, user4.id])
 
-    print(expense.showTransactions(1))
-    print(expense.showTransactions(2))
-    print(expense.showTransactions(3))
     print(expense.showBalances())
+    print(expense.showTransactions(user1.id))
